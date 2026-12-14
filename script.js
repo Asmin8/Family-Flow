@@ -249,6 +249,14 @@ function ensureStateIntegrity() {
     appState.selectedChildId = null;
   }
 
+  // Repair any responsibility or routine item missing an id
+  appState.data.responsibilities.forEach(r => {
+    if (!r.id) r.id = generateUniqueId("resp");
+  });
+  appState.data.routineItems.forEach(item => {
+    if (!item.id) item.id = generateUniqueId("rout");
+  });
+
   appState.data.child = getCurrentChild();
 
   if (!appState.data.familySettings) appState.data.familySettings = emptyTemplate.familySettings;
@@ -478,9 +486,9 @@ function createOrUpdateResponsibility(formData) {
     }
   } else {
     const newResp = {
+      ...formData,
       id: generateUniqueId("resp"),
       childId: currentChild.id,
-      ...formData,
       status: "available",
       completedAt: null,
       createdAt: new Date().toISOString()
@@ -975,9 +983,9 @@ function createOrUpdateRoutineItem(formData) {
     }
   } else {
     const newItem = {
+      ...formData,
       id: generateUniqueId("rout"),
       childId: currentChild.id,
-      ...formData,
       tracking: Number(formData.points) > 0
     };
     items.push(newItem);
@@ -2030,6 +2038,11 @@ function setupEventListeners() {
   const btnSetupWizard = document.getElementById("btnOpenSetupWizard");
   if (btnSetupWizard) {
     btnSetupWizard.addEventListener("click", () => openOnboardingModal(true));
+  }
+
+  const btnOpenAbout = document.getElementById("btnOpenAbout");
+  if (btnOpenAbout) {
+    btnOpenAbout.addEventListener("click", () => openModal("modalAbout"));
   }
 
   const btnStartFresh = document.getElementById("btnStartFresh");

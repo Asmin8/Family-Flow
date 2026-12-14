@@ -117,9 +117,14 @@
           <span id="currentRoleBadge" class="status-badge parent-badge">Parent Mode Active</span>
           <span id="syncStatusPill" class="sync-status-pill local">💾 Local Storage</span>
         </div>
-        <button id="btnOpenSetupWizard" class="btn btn-secondary btn-sm w-100 mt-2">
-          ✨ Family Setup / Switch
-        </button>
+        <div class="d-flex align-center gap-2 mt-2">
+          <button id="btnOpenSetupWizard" class="btn btn-secondary btn-sm flex-1">
+            ✨ Family Setup / Switch
+          </button>
+          <button id="btnOpenAbout" class="sidebar-about-btn" title="About FamilyFlow" aria-label="About FamilyFlow">
+            ℹ️
+          </button>
+        </div>
       </div>
     </aside>
 
@@ -1358,6 +1363,48 @@
             <button type="submit" class="btn btn-primary">Sync Family ☁️</button>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ABOUT FAMILYFLOW -->
+  <div class="modal-backdrop" id="modalAbout">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-center gap-2">
+          <img src="favicon.svg" alt="FamilyFlow" style="width:28px;height:28px;border-radius:8px;">
+          <h3>About FamilyFlow</h3>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="about-hero text-center mb-3">
+          <img src="favicon.svg" alt="FamilyFlow Logo" class="logo-svg mb-2" style="width:52px;height:52px;">
+          <h4 class="mb-1">FamilyFlow</h4>
+          <p class="about-motto">“Building responsible habits, teamwork, and joyful family routines — one star at a time.”</p>
+        </div>
+
+        <div class="about-credits-card mb-3">
+          <div><strong>Made by:</strong> AG Studios</div>
+          <div><strong>Main Developer:</strong> Asmin Adhikari</div>
+          <div><strong>Secondary Developer:</strong> Ashok Gaire</div>
+        </div>
+
+        <h5 class="mb-2">✨ All Features</h5>
+        <ul class="about-features-list">
+          <li>👨‍👩‍👧‍👦 <strong>Multi-Child Profiles:</strong> Separate balances, tasks, routines &amp; ledgers</li>
+          <li>📱 <strong>Same-Device or Remote Sync:</strong> Cloud sync via Firebase Firestore &amp; Family Code</li>
+          <li>📋 <strong>Responsibilities &amp; Approval:</strong> Fair parent review before points are awarded</li>
+          <li>⭐ <strong>Point Economy &amp; Debt Guard:</strong> Transparent transactions &amp; configurable debt limits</li>
+          <li>🎁 <strong>Custom Reward Shop:</strong> Categories, availability toggles, limits &amp; savings goals</li>
+          <li>⏰ <strong>Daily Routine &amp; Focus Timer:</strong> Live clock, timed focus presets &amp; printable chart</li>
+          <li>🏆 <strong>Competition &amp; Team Challenges:</strong> Optional weekly sibling challenge &amp; shared goals</li>
+          <li>🔥 <strong>Streaks, Badges &amp; Events:</strong> Motivating milestones, birthdays &amp; holiday modes</li>
+          <li>🔍 <strong>Quick Navigation:</strong> <code>Ctrl+K</code> Command Palette, dark mode &amp; JSON backup</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal>Close</button>
       </div>
     </div>
   </div>
