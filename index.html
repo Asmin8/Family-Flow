@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FamilyFlow — Family Responsibility & Reward System</title>
+  <meta name="description" content="A calm, effective family management system for tracking responsibilities, routines, points, and rewards.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="favicon.svg">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="mode-parent">
+  <!-- Top App Navigation / Header -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand-area">
+        <button id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Toggle navigation menu">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+        </button>
+        <div class="logo">
+          <img src="favicon.svg" alt="FamilyFlow" class="logo-svg">
+          <span class="logo-text">Family<span class="highlight">Flow</span></span>
+        </div>
+      </div>
+
+      <!-- Current Child Selector & Point Summary -->
+      <div class="child-summary-pill" id="headerChildPill">
+        <div class="avatar" id="headerChildAvatar">👦</div>
+        <div class="child-info">
+          <span class="child-name" id="headerChildName">Child</span>
+          <span class="child-balance" id="headerChildBalance">40 ⭐</span>
+        </div>
+        <span id="headerStreakPill" class="streak-pill" title="Current daily responsibility streak">🔥 0d</span>
+      </div>
+
+      <!-- Role Switcher Toggle -->
+      <div class="role-switcher-container">
+        <span class="role-label">Mode:</span>
+        <div class="role-switch" id="roleSwitch">
+          <button class="role-btn active" id="btnRoleParent" data-role="parent">
+            <span class="role-icon">👨‍👩‍👧</span>
+            <span class="role-text">Parent</span>
+          </button>
+          <button class="role-btn" id="btnRoleChild" data-role="child">
+            <span class="role-icon">🧒</span>
+            <span class="role-text">Child</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Header Tools: Fast Search, Audio Chime, Theme Toggle -->
+      <div class="header-actions-group">
+        <button class="header-tool-btn" id="btnOpenCommandPalette" title="Quick Search or Jump (Ctrl+K)">
+          <span>🔍</span>
+          <span class="btn-kbd">Ctrl K</span>
+        </button>
+        <button class="header-tool-btn" id="btnToggleSound" title="Toggle Sound Chimes">
+          <span id="soundIcon">🔊</span>
+        </button>
+        <button class="header-tool-btn" id="btnToggleTheme" title="Toggle Light / Dark Mode">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="app-sidebar" id="appSidebar">
+      <nav class="sidebar-nav">
+        <div class="nav-section-title">MAIN MENU</div>
+        <button class="nav-link active" data-tab="dashboard">
+          <span class="nav-icon">📊</span>
+          <span class="nav-text">Dashboard</span>
+          <span class="badge badge-warning hidden" id="navBadgePending">0</span>
+        </button>
+        <button class="nav-link" data-tab="responsibilities">
+          <span class="nav-icon">📋</span>
+          <span class="nav-text">Responsibilities</span>
+        </button>
+        <button class="nav-link" data-tab="routine">
+          <span class="nav-icon">⏰</span>
+          <span class="nav-text">Daily Routine</span>
+        </button>
+        <button class="nav-link" data-tab="rewards">
+          <span class="nav-icon">🎁</span>
+          <span class="nav-text">Rewards Shop</span>
+        </button>
+        <button class="nav-link" data-tab="profile">
+          <span class="nav-icon">🏆</span>
+          <span class="nav-text">Profile & Streaks</span>
+        </button>
+        <button class="nav-link" data-tab="history">
+          <span class="nav-icon">📈</span>
+          <span class="nav-text">Points History</span>
+        </button>
+        
+        <div class="nav-section-title parent-only">PARENT TOOLS</div>
+        <button class="nav-link parent-only" data-tab="statistics">
+          <span class="nav-icon">📉</span>
+          <span class="nav-text">Statistics & Compare</span>
+        </button>
+        <button class="nav-link parent-only" data-tab="family">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-text">Family Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mode-indicator d-flex flex-column gap-1">
+          <span id="currentRoleBadge" class="status-badge parent-badge">Parent Mode Active</span>
+          <span id="syncStatusPill" class="sync-status-pill local">💾 Local Storage</span>
+        </div>
+        <button id="btnOpenSetupWizard" class="btn btn-secondary btn-sm w-100 mt-2">
+          ✨ Family Setup / Switch
+        </button>
+      </div>
+    </aside>
+
+    <!-- Sidebar Backdrop for Mobile -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Main Content Area -->
+    <main class="app-content">
+      <div class="content-container">
+
+        <!-- ==================== TAB 1: DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="tab-page active">
+          
+          <!-- Parent Child Selector Bar -->
+          <div class="child-selector-wrapper parent-only" id="dashChildSelectorWrapper">
+            <div class="child-selector-header">
+              <span class="child-selector-label">CHILDREN</span>
+              <button class="btn-add-child-quick" id="btnQuickAddChild">
+                <span>+</span> Add Child
+              </button>
+            </div>
+            <div class="child-pills-list" id="childPillsList">
+              <!-- Dynamically populated child selector pills -->
+            </div>
+          </div>
+
+          <!-- Special Event / Festive Banner -->
+          <div id="dashSpecialEventBanner" class="special-event-banner hidden">
+            <div class="special-event-content">
+              <span class="special-event-icon" id="eventBannerIcon">🎉</span>
+              <div>
+                <div class="special-event-title" id="eventBannerTitle">Special Event Active</div>
+                <div class="special-event-note" id="eventBannerNote">Description</div>
+              </div>
+            </div>
+            <button class="btn btn-secondary btn-sm parent-only" id="btnManageSpecialEvent">Edit Event</button>
+          </div>
+
+          <!-- Parent Banner -->
+          <div class="dashboard-banner parent-only">
+            <div class="banner-main">
+              <div class="banner-text">
+                <h2>Parent Overview</h2>
+                <p>Manage <span id="dashParentChildName">your child</span>'s daily goals, approve tasks, and control reward requests.</p>
+              </div>
+              <div class="banner-quick-actions">
+                <button class="btn btn-success" id="btnQuickBonus">+ Give Bonus</button>
+                <button class="btn btn-warning" id="btnQuickDeduct">- Deduct Points</button>
+              </div>
+            </div>
+            
+            <div class="banner-stats-row">
+              <div class="stat-card">
+                <span class="stat-label">Current Balance</span>
+                <span class="stat-value star-val" id="dashParentBalance">40 ⭐</span>
+                <span class="stat-sub" id="dashDebtStatus">Debt limit: 50 ⭐</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Pending Task Approvals</span>
+                <span class="stat-value" id="dashPendingTasksCount">0</span>
+                <span class="stat-sub">Needs your review</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Pending Reward Requests</span>
+                <span class="stat-value" id="dashPendingRewardsCount">0</span>
+                <span class="stat-sub">Awaiting confirmation</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Today's Progress</span>
+                <span class="stat-value" id="dashTodayProgress">0 / 4</span>
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill" id="dashProgressBar" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Child Banner -->
+          <div class="dashboard-banner child-only">
+            <div class="child-hero-card">
+              <div class="hero-left">
+                <span class="hero-greeting" id="dashChildGreeting">Hi there! 👋</span>
+                <h2>Your Current Balance</h2>
+                <div class="huge-points" id="dashChildBalance">40 ⭐</div>
+                <div id="dashChildDebtWarning" class="debt-alert-badge hidden">⚠️ Point Debt Active</div>
+                <div class="mt-2">
+                  <span id="dashChildStreakBadge" class="streak-pill">🔥 0 day streak</span>
+                </div>
+              </div>
+              <div class="hero-right">
+                <p class="hero-quote">"Doing small responsibilities daily builds great habits for life!"</p>
+                <a href="#" class="btn btn-accent switch-tab-btn" data-target-tab="responsibilities">View My Tasks ➔</a>
+              </div>
+            </div>
+
+            <!-- Savings Goal Widget (Child Dashboard) -->
+            <div id="dashSavingsGoalCard" class="savings-goal-card mt-3 hidden">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- COMPETITION & TEAM CHALLENGE ROW -->
+          <div class="challenge-banner-grid" id="challengeBannerGrid">
+            <!-- Sibling Competition Card (Visible if 2+ children and competitionMode enabled) -->
+            <div class="competition-card" id="cardSiblingCompetition">
+              <!-- Dynamically populated -->
+            </div>
+
+            <!-- Family Team Challenge Card (Cooperative goal) -->
+            <div class="family-challenge-card" id="cardFamilyChallenge">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- PENDING APPROVALS SECTION (Parent Mode Only) -->
+          <div class="dashboard-section parent-only" id="sectionPendingApprovals">
+            <div class="section-header d-flex justify-between align-center flex-wrap gap-2">
+              <div>
+                <h3><span class="icon">⏳</span> Pending Approvals</h3>
+                <span class="subtitle">Review completed tasks and reward requests</span>
+              </div>
+              <div class="d-flex gap-2" id="pendingBatchActions">
+                <button class="btn btn-success btn-sm" id="btnApproveAllTasks">✓ Approve All Tasks</button>
+                <button class="btn btn-primary btn-sm" id="btnApproveAllRewards">✓ Approve All Rewards</button>
+              </div>
+            </div>
+            <div id="pendingContainer" class="grid-container cards-grid">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- TODAY'S RESPONSIBILITIES & REWARDS GRID -->
+          <div class="dashboard-grid">
+            <!-- Left Column: Today's Tasks -->
+            <div class="dash-col">
+              <div class="section-header">
+                <h3><span class="icon">📋</span> Today's Responsibilities</h3>
+                <a href="#" class="view-all-link switch-tab-btn" data-target-tab="responsibilities">View All</a>
+              </div>
+              <div id="dashTodayTasksContainer" class="task-list">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+
+            <!-- Right Column: Quick Routine & Rewards -->
+            <div class="dash-col">
+              <div class="section-header">
+                <h3><span class="icon">🎁</span> Featured Rewards</h3>
+                <a href="#" class="view-all-link switch-tab-btn" data-target-tab="rewards">Browse All</a>
+              </div>
+              <div id="dashFeaturedRewardsContainer" class="rewards-mini-grid">
+                <!-- Dynamically populated -->
+              </div>
+
+              <div class="section-header mt-4">
+                <h3><span class="icon">⏰</span> Today's Routine Schedule</h3>
+                <a href="#" class="view-all-link switch-tab-btn" data-target-tab="routine">Full Schedule</a>
+              </div>
+              <div id="dashRoutineSnippet" class="routine-mini-timeline">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Weekly Points Comparison between children (Parent Only - Requirement 18) -->
+          <div class="dashboard-section parent-only mt-4" id="sectionChildComparison">
+            <div class="section-header">
+              <h3><span class="icon">📊</span> This Week's Point Comparison</h3>
+              <span class="subtitle">Approved responsibility points earned this week per child</span>
+            </div>
+            <div id="dashComparisonContainer" class="card p-3">
+              <!-- Dynamically populated weekly points comparison -->
+            </div>
+          </div>
+
+          <!-- RECENT TRANSACTIONS STREAM -->
+          <div class="dashboard-section mt-4">
+            <div class="section-header">
+              <h3><span class="icon">📈</span> Recent Transactions</h3>
+              <a href="#" class="view-all-link switch-tab-btn" data-target-tab="history">View History</a>
+            </div>
+            <div id="dashRecentTransactions" class="transactions-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ==================== TAB 2: RESPONSIBILITIES ==================== -->
+        <section id="tab-responsibilities" class="tab-page">
+          <div class="page-header d-flex justify-between align-center flex-wrap gap-2">
+            <div>
+              <h2>Responsibilities</h2>
+              <p>Daily chores, homework, and positive habits for <span id="respChildName">your child</span>.</p>
+            </div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-secondary btn-sm" id="btnPrintChoreChart" title="Print a physical chore checklist for the fridge">
+                🖨️ Print Chart
+              </button>
+              <button class="btn btn-primary btn-sm parent-only" id="btnAddResponsibility">
+                + New Responsibility
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="filter-bar d-flex flex-wrap gap-2 align-center">
+            <div class="filter-group flex-1" style="min-width: 180px;">
+              <label>Search:</label>
+              <input type="text" id="respSearchInput" class="form-control" placeholder="Search tasks...">
+            </div>
+
+            <div class="filter-group">
+              <label>Category:</label>
+              <select id="respFilterCategory" class="form-select">
+                <option value="all">All Categories</option>
+                <option value="Homework">Homework & Study</option>
+                <option value="Chores">House Chores</option>
+                <option value="Health">Health & Hygiene</option>
+                <option value="Behavior">Good Behavior</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label>Status:</label>
+              <select id="respFilterStatus" class="form-select">
+                <option value="all">All Statuses</option>
+                <option value="pending">Waiting Approval</option>
+                <option value="completed">Completed Today</option>
+                <option value="available">Available to Do</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Responsibilities Grid -->
+          <div id="responsibilitiesGrid" class="cards-grid">
+            <!-- Dynamically populated -->
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: ROUTINE ==================== -->
+        <section id="tab-routine" class="tab-page">
+          <div class="page-header d-flex justify-between align-center flex-wrap gap-2">
+            <div>
+              <h2>Daily Routine</h2>
+              <p>Structuring <span id="routineChildName">your child</span>'s day with a clear, calm timeline.</p>
+            </div>
+            <button class="btn btn-primary parent-only" id="btnAddRoutineItem">
+              + Add Routine Block
+            </button>
+          </div>
+
+          <!-- Live Digital Clock & Focus Timer Trigger -->
+          <div class="routine-clock-bar">
+            <div class="digital-clock" id="routineDigitalClock">
+              <span>⏰</span> <span id="clockTimeDisplay">--:--:--</span>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btnOpenFocusTimer">
+              ⏱️ Start Focus Timer
+            </button>
+          </div>
+
+          <div class="routine-container">
+            <div class="routine-info-box">
+              <span class="info-icon">💡</span>
+              <div>
+                <strong>Flexible Routine System:</strong> Routine blocks guide the day. Parents decide whether a block is just informational or offers completion points.
+              </div>
+            </div>
+
+            <!-- Vertical Timeline -->
+            <div class="timeline" id="routineTimeline">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: REWARDS ==================== -->
+        <section id="tab-rewards" class="tab-page">
+          <div class="page-header">
+            <div>
+              <h2>Rewards Catalog</h2>
+              <p><span id="rewardsChildName">Your child</span> can spend earned points on meaningful privileges and fun rewards.</p>
+            </div>
+            <button class="btn btn-primary parent-only" id="btnAddReward">
+              + Add Reward
+            </button>
+          </div>
+
+          <!-- Quick Reward Search Input -->
+          <div class="mb-3">
+            <input type="text" id="rewardSearchInput" class="form-control" placeholder="🔍 Search rewards by name or description...">
+          </div>
+
+          <!-- Category Filter Bar (Requirement 5) -->
+          <div class="reward-filter-pills" id="rewardCategoryPills">
+            <button class="reward-filter-btn active" data-category="all">All</button>
+            <button class="reward-filter-btn" data-category="Entertainment">Entertainment</button>
+            <button class="reward-filter-btn" data-category="Food">Food</button>
+            <button class="reward-filter-btn" data-category="Free Time">Free Time</button>
+            <button class="reward-filter-btn" data-category="Activities">Activities</button>
+            <button class="reward-filter-btn" data-category="Privileges">Privileges</button>
+            <button class="reward-filter-btn" data-category="Other">Other</button>
+          </div>
+
+          <!-- Balance Reminder Pill -->
+          <div class="rewards-balance-banner">
+            <span>Current Balance:</span>
+            <span class="rewards-balance-val" id="rewardsTabBalance">40 ⭐</span>
+            <span class="rewards-balance-sub">Earn points by completing responsibilities!</span>
+          </div>
+
+          <!-- Pending Reward Requests Banner for Parent -->
+          <div id="rewardsPendingQueue" class="pending-queue-box parent-only hidden">
+            <h4>⏳ Reward Requests Pending Approval</h4>
+            <div id="rewardsPendingList" class="pending-requests-list"></div>
+          </div>
+
+          <!-- Rewards Cards Grid (Divided by Family Rewards vs Default Rewards) -->
+          <div id="rewardsGrid" class="cards-grid">
+            <!-- Dynamically populated -->
+          </div>
+        </section>
+
+        <!-- ==================== TAB: PROFILE & STREAKS ==================== -->
+        <section id="tab-profile" class="tab-page">
+          <div class="page-header">
+            <div>
+              <h2 id="profileHeadingName">Child Profile</h2>
+              <p>Personal achievements, streak milestones, and activity summary.</p>
+            </div>
+          </div>
+
+          <!-- Profile Hero Card (Requirement 17) -->
+          <div class="child-profile-hero" id="childProfileHero">
+            <!-- Dynamically populated -->
+          </div>
+
+          <!-- Achievements Section (Requirement 14) -->
+          <div class="section-header mt-4">
+            <h3><span class="icon">🏆</span> Badges & Achievements</h3>
+            <span class="subtitle">Complete milestones to earn badges and special bonus stars</span>
+          </div>
+
+          <div class="achievements-grid" id="achievementsGrid">
+            <!-- Dynamically populated -->
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: POINTS HISTORY ==================== -->
+        <section id="tab-history" class="tab-page">
+          <div class="page-header">
+            <div>
+              <h2>Points History & Ledger</h2>
+              <p>Complete record of earned points, bonus awards, penalties, and redeemed rewards.</p>
+            </div>
+          </div>
+
+          <div class="history-controls">
+            <div class="filter-group">
+              <label>Filter Type:</label>
+              <select id="historyFilterType" class="form-select">
+                <option value="all">All Transactions</option>
+                <option value="responsibility_reward">Task Rewards (+)</option>
+                <option value="bonus">Bonus Points (+)</option>
+                <option value="reward_purchase">Reward Redemptions (-)</option>
+                <option value="penalty">Penalties (-)</option>
+                <option value="parent_adjustment">Adjustments</option>
+                <option value="reward_refund">Refunds (+)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date & Time</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                  <th>Amount</th>
+                  <th>Balance After</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6: STATISTICS (Parent Only) ==================== -->
+        <section id="tab-statistics" class="tab-page parent-only">
+          <div class="page-header">
+            <div>
+              <h2>Family Statistics & Insights</h2>
+              <p>Understand earning trends and responsibility completion rate.</p>
+            </div>
+          </div>
+
+          <div class="stats-overview-grid">
+            <div class="stat-box">
+              <div class="stat-box-title">Total Points Earned</div>
+              <div class="stat-box-val text-success" id="statEarnedThisWeek">+0 ⭐</div>
+              <div class="stat-box-sub">This week</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-title">Total Points Spent</div>
+              <div class="stat-box-val text-danger" id="statSpentThisWeek">-0 ⭐</div>
+              <div class="stat-box-sub">This week</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-title">Completion Rate</div>
+              <div class="stat-box-val" id="statCompletionRate">0%</div>
+              <div class="stat-box-sub">Tasks completed vs assigned</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-title">Most Popular Reward</div>
+              <div class="stat-box-val text-primary" id="statTopReward">None</div>
+              <div class="stat-box-sub" id="statTopRewardCount">0 redemptions</div>
+            </div>
+          </div>
+
+          <div class="stats-detail-grid mt-4">
+            <div class="card p-4">
+              <h3>Category Breakdown</h3>
+              <p class="text-muted mb-3">Where points are earned</p>
+              <div id="statsCategoryList" class="category-stat-list">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+
+            <div class="card p-4">
+              <h3>Economy Health Check</h3>
+              <div class="economy-health-info" id="statsEconomyHealth">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 7: FAMILY & SETTINGS (Parent Only) ==================== -->
+        <section id="tab-family" class="tab-page parent-only">
+          <div class="page-header">
+            <div>
+              <h2>Family Controls & Settings</h2>
+              <p>Manage children profiles, competition mode, economy rules, and features.</p>
+            </div>
+            <button class="btn btn-primary" id="btnSettingsAddChild">+ Add Child</button>
+          </div>
+
+          <div class="settings-grid">
+            <!-- Family Children Management (Requirement 1 & 2) -->
+            <div class="card p-4" style="grid-column: 1 / -1;">
+              <div class="d-flex justify-between align-center mb-3">
+                <div>
+                  <h3 class="mb-0">👨‍👩‍👧 Children in <span id="familyTitleName">Our Family</span></h3>
+                  <p class="text-muted small">Manage profiles, theme colors, and child mode access.</p>
+                </div>
+                <button class="btn btn-primary btn-sm" id="btnAddNewChildModal">+ Add Child</button>
+              </div>
+
+              <div id="settingsChildrenList" class="d-flex flex-direction-column gap-2">
+                <!-- Dynamically populated list of children with edit/delete & toggle account -->
+              </div>
+            </div>
+
+            <!-- Sibling Competition Settings (Requirements 7, 8, 11, 12, 19) -->
+            <div class="card p-4" id="settingsCompetitionBox">
+              <h3>🏆 Sibling Competition Mode</h3>
+              <p class="text-muted small mb-3">Friendly weekly challenge based strictly on approved responsibilities.</p>
+
+              <div class="form-check mb-3">
+                <input type="checkbox" id="checkCompetitionEnabled" class="form-check-input">
+                <label for="checkCompetitionEnabled" class="form-check-label">
+                  <strong>Enable Competition Mode</strong>
+                  <br><small class="text-muted">Requires 2 or more children. Off by default for new families.</small>
+                </label>
+              </div>
+
+              <div class="form-group mb-3" id="compBonusSettingsGroup">
+                <label for="selectCompetitionBonus" class="form-label">Weekly Winner Bonus ⭐</label>
+                <select id="selectCompetitionBonus" class="form-select">
+                  <option value="5">5 ⭐ (Gentle bonus)</option>
+                  <option value="10" selected>10 ⭐ (Standard bonus - Recommended)</option>
+                  <option value="15">15 ⭐</option>
+                  <option value="20">20 ⭐ (Max limit)</option>
+                </select>
+                <small class="form-hint">Tied leaders both receive the full bonus.</small>
+              </div>
+
+              <div class="d-flex gap-2 mt-3">
+                <button class="btn btn-warning btn-sm flex-1" id="btnEndCompetitionWeek">🏆 End Week & Award Bonus</button>
+                <button class="btn btn-secondary btn-sm" id="btnViewCompHistory">📜 History</button>
+              </div>
+            </div>
+
+            <!-- Family Team Challenge Settings (Requirements 13, 19) -->
+            <div class="card p-4">
+              <h3>👨‍👩‍👧 Family Team Challenge</h3>
+              <p class="text-muted small mb-3">Cooperative shared family goal where everyone works together.</p>
+
+              <div class="form-check mb-3">
+                <input type="checkbox" id="checkFamilyChallengeEnabled" class="form-check-input" checked>
+                <label for="checkFamilyChallengeEnabled" class="form-check-label">
+                  <strong>Enable Family Challenge</strong>
+                  <br><small class="text-muted">Shows collective progress bar toward a group reward.</small>
+                </label>
+              </div>
+
+              <div id="challengeDetailsPreview" class="p-3 bg-light rounded border mb-3">
+                <strong id="previewChallengeTitle">Complete 50 Responsibilities This Week</strong>
+                <div class="text-muted small mt-1">Reward: <span id="previewChallengeReward">Family Movie Night 🎬</span></div>
+              </div>
+
+              <button class="btn btn-secondary btn-sm" id="btnEditFamilyChallenge">✏️ Configure Challenge</button>
+            </div>
+
+            <!-- Feature Toggles (Requirement 19) -->
+            <div class="card p-4">
+              <h3>⚙️ Feature Controls</h3>
+              <p class="text-muted small mb-3">Turn modules on or off according to your parenting style.</p>
+
+              <div class="form-check mb-2">
+                <input type="checkbox" id="checkStreaksEnabled" class="form-check-input" checked>
+                <label for="checkStreaksEnabled" class="form-check-label">
+                  <strong>Track Streaks 🔥</strong>
+                  <br><small class="text-muted">Counts daily consecutive responsibility completions.</small>
+                </label>
+              </div>
+
+              <div class="form-check mb-2">
+                <input type="checkbox" id="checkAchievementsEnabled" class="form-check-input" checked>
+                <label for="checkAchievementsEnabled" class="form-check-label">
+                  <strong>Badges & Achievements 🏆</strong>
+                  <br><small class="text-muted">Unlocks milestone badges with modest point rewards.</small>
+                </label>
+              </div>
+
+              <div class="form-check mb-2">
+                <input type="checkbox" id="checkRequireRewardApproval" class="form-check-input" checked>
+                <label for="checkRequireRewardApproval" class="form-check-label">
+                  <strong>Parent Approval for Rewards 🎁</strong>
+                  <br><small class="text-muted">Requires parent confirmation before points are deducted.</small>
+                </label>
+              </div>
+            </div>
+
+            <!-- Economy Safeguard & Debt Settings (Requirements 19 & 20) -->
+            <div class="card p-4">
+              <h3>⚖️ Point Debt & Safeguards</h3>
+              <p class="text-muted small mb-3">Allow controlled borrowing without inflating the economy.</p>
+              
+              <form id="formEconomySettings">
+                <div class="form-check mb-3">
+                  <input type="checkbox" id="checkAllowDebt" class="form-check-input" checked>
+                  <label for="checkAllowDebt" class="form-check-label">
+                    <strong>Allow Point Debt (Negative Balance)</strong>
+                    <br><small class="text-muted">For selected child: enables redeeming rewards even when slightly short.</small>
+                  </label>
+                </div>
+
+                <div class="form-group mb-3">
+                  <label for="inputMaxDebt" class="form-label">Max Debt Limit for <span id="debtChildName">Child</span> (Points)</label>
+                  <input type="number" id="inputMaxDebt" class="form-control" value="50" min="0" max="200">
+                  <small class="form-hint">Default 50 ⭐. Earned points automatically clear debt first.</small>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-sm">Save Debt Rules</button>
+              </form>
+            </div>
+
+            <!-- Special Family Event (Requirement 16) -->
+            <div class="card p-4">
+              <h3>🎉 Special Family Event / Day</h3>
+              <p class="text-muted small mb-3">Temporarily mark a Birthday, Vacation, Holiday, or Exam week.</p>
+
+              <div id="eventCurrentStatus" class="p-3 bg-light rounded border mb-3">
+                <span id="eventStatusText">No active event currently.</span>
+              </div>
+
+              <button class="btn btn-secondary btn-sm" id="btnConfigureSpecialEvent">🎉 Set Special Event</button>
+            </div>
+
+            <!-- Manual Point Adjustments -->
+            <div class="card p-4">
+              <h3>🎁 Manual Point Adjustments</h3>
+              <p class="text-muted small mb-3">Add bonus points or apply a deduction with an explicit reason for <span id="adjTargetChildName">your child</span>.</p>
+
+              <div class="d-flex gap-2">
+                <button class="btn btn-success flex-1" id="btnSettingsBonus">+ Add Bonus Points</button>
+                <button class="btn btn-warning flex-1" id="btnSettingsDeduct">- Deduct Points</button>
+              </div>
+            </div>
+
+            <!-- Backup & Data Portability -->
+            <div class="card p-4">
+              <h3>💾 Backup & Restore Family Data</h3>
+              <p class="text-muted small mb-3">Safely export all family points, tasks, and history to a JSON file or restore from a previous backup.</p>
+              <div class="d-flex gap-2">
+                <button class="btn btn-secondary flex-1" id="btnExportBackup">⬇️ Export Backup (.json)</button>
+                <button class="btn btn-secondary flex-1" id="btnImportBackupTrigger">⬆️ Restore Backup</button>
+                <input type="file" id="fileImportBackup" accept=".json" class="hidden">
+              </div>
+            </div>
+
+            <!-- Cloud Sync & Remote Child Access -->
+            <div class="card p-4">
+              <h3>☁️ Cloud Sync & Device Mode</h3>
+              <p class="text-muted small mb-3">Share your Family Code with children using their own phone or tablet (requires Firebase setup in <code>guide.md</code>).</p>
+              <div class="d-flex justify-between align-center flex-wrap gap-2 mb-3">
+                <div>
+                  <div class="small text-muted">Family Code</div>
+                  <div class="family-code-pill" id="settingsFamilyCode">FAM-0000</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="btnCopyFamilyCode">📋 Copy Code</button>
+              </div>
+              <div class="form-group mb-2">
+                <label for="selectDeviceMode">Family Device Mode</label>
+                <select id="selectDeviceMode" class="form-select">
+                  <option value="same_device">👨‍👩‍👧 Same Device (Shared Family Device)</option>
+                  <option value="remote_child">📱 Remote Child Accounts (Multi-Device Sync)</option>
+                </select>
+              </div>
+              <div class="small text-muted" id="settingsSyncInfo">Status: Checking Firebase connection...</div>
+            </div>
+
+            <!-- Reset / System Management -->
+            <div class="card p-4 card-danger-zone">
+              <h3 class="text-danger">⚠️ Start Fresh / Reset Family</h3>
+              <p class="text-muted small mb-3">Clear current family data on this device and reopen the Welcome Setup Wizard.</p>
+              <button id="btnStartFresh" class="btn btn-outline-danger">
+                🔄 Clear &amp; Restart Setup
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- MODAL: RESPONSIBILITY EDIT / CREATE -->
+  <div class="modal-backdrop" id="modalResponsibility">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalRespTitle">New Responsibility</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="formResponsibility">
+        <input type="hidden" id="respId">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="respTitleInput">Title *</label>
+            <input type="text" id="respTitleInput" class="form-control" placeholder="e.g. Mathematics Homework" required>
+          </div>
+
+          <div class="form-group">
+            <label for="respDescInput">Description</label>
+            <textarea id="respDescInput" class="form-control" rows="2" placeholder="e.g. Complete Exercise 5 in textbook"></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="respPointsInput">Points Value ⭐ *</label>
+              <input type="number" id="respPointsInput" class="form-control" min="1" max="100" value="15" required>
+              <small class="form-hint">Baseline: Small (5-10), Med (10-20), Large (20-40)</small>
+            </div>
+
+            <div class="form-group">
+              <label for="respCategoryInput">Category</label>
+              <select id="respCategoryInput" class="form-select">
+                <option value="Homework">Homework & Study</option>
+                <option value="Chores">House Chores</option>
+                <option value="Health">Health & Hygiene</option>
+                <option value="Behavior">Good Behavior</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Economy Inflation Warning Banner (Javascript Dynamic) -->
+          <div id="respEconomyWarning" class="alert alert-warning hidden">
+            ⚠️ <strong>Economy Warning:</strong> Giving high point values (>30) for small tasks can cause point inflation!
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="respFrequencyInput">Frequency</label>
+              <select id="respFrequencyInput" class="form-select">
+                <option value="Daily">Daily</option>
+                <option value="Weekdays">Weekdays Only</option>
+                <option value="Weekends">Weekends Only</option>
+                <option value="Once">One Time</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="respDeadlineInput">Deadline Time</label>
+              <input type="text" id="respDeadlineInput" class="form-control" placeholder="e.g. 7:00 PM">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="respParentNotesInput">Parent Note / Instruction (Optional)</label>
+            <input type="text" id="respParentNotesInput" class="form-control" placeholder="e.g. Keep phone away during study time">
+          </div>
+
+          <div class="form-check">
+            <input type="checkbox" id="respApprovalRequiredInput" class="form-check-input" checked>
+            <label for="respApprovalRequiredInput" class="form-check-label">
+              Requires Parent Approval to earn points (Recommended)
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveResp">Save Responsibility</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: REWARD EDIT / CREATE (Requirements 4, 5, 6) -->
+  <div class="modal-backdrop" id="modalReward">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalRewardTitle">New Custom Reward</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="formReward">
+        <input type="hidden" id="rewardId">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="rewardNameInput">Reward Name *</label>
+            <input type="text" id="rewardNameInput" class="form-control" placeholder="e.g. 1 hour gaming, Choose dinner" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="rewardIconInput">Icon / Emoji</label>
+              <input type="text" id="rewardIconInput" class="form-control" placeholder="🎮, 📱, 🍕, 🎬, 🍫, 🚲" value="🎁">
+            </div>
+
+            <div class="form-group">
+              <label for="rewardCategoryInput">Category</label>
+              <select id="rewardCategoryInput" class="form-select">
+                <option value="Entertainment">Entertainment</option>
+                <option value="Food">Food</option>
+                <option value="Free Time">Free Time</option>
+                <option value="Activities">Activities</option>
+                <option value="Privileges">Privileges</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="rewardDescInput">Description</label>
+            <textarea id="rewardDescInput" class="form-control" rows="2" placeholder="e.g. 1 full hour of gaming or choosing Friday dinner"></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="rewardCostInput">Cost in Points ⭐ *</label>
+              <input type="number" id="rewardCostInput" class="form-control" min="5" max="500" value="45" required>
+            </div>
+
+            <div class="form-group">
+              <label for="rewardDailyLimitInput">Daily Limit (Optional)</label>
+              <input type="number" id="rewardDailyLimitInput" class="form-control" min="0" placeholder="e.g. 1">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="rewardWeeklyLimitInput">Weekly Limit (Optional)</label>
+              <input type="number" id="rewardWeeklyLimitInput" class="form-control" min="0" placeholder="e.g. 2">
+            </div>
+
+            <div class="form-group d-flex align-center mt-3">
+              <div class="form-check">
+                <input type="checkbox" id="rewardActiveInput" class="form-check-input" checked>
+                <label for="rewardActiveInput" class="form-check-label">
+                  <strong>Available in Shop 🟢</strong>
+                  <br><small class="text-muted">Uncheck to temporarily disable (🔴) without deleting.</small>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Economy Price Estimate Banner -->
+          <div id="rewardEconomyEstimate" class="alert alert-info">
+            ℹ️ <strong>Earning Effort Estimate:</strong> At typical daily rate (~50 pts/day), this reward takes <strong>~0.9 days</strong> to earn.
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveReward">Save Reward</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT CHILD (Requirement 1 & 2) -->
+  <div class="modal-backdrop" id="modalChild">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalChildTitle">Add Child</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="formChild">
+        <input type="hidden" id="childFormId">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="childNameInput">Child Name *</label>
+            <input type="text" id="childNameInput" class="form-control" placeholder="e.g. Maya, Leo, Sam" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="childAvatarInput">Avatar Emoji</label>
+              <select id="childAvatarInput" class="form-select">
+                <option value="👦">👦 Boy</option>
+                <option value="👧">👧 Girl</option>
+                <option value="🧒">🧒 Child</option>
+                <option value="🧑">🧑 Youth</option>
+                <option value="👶">👶 Toddler</option>
+                <option value="🦁">🦁 Lion</option>
+                <option value="🚀">🚀 Rocket</option>
+                <option value="⭐">⭐ Star</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="childAgeInput">Age (Optional)</label>
+              <input type="number" id="childAgeInput" class="form-control" min="1" max="18" placeholder="e.g. 9">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="childColorInput">Theme Color</label>
+            <select id="childColorInput" class="form-select">
+              <option value="#4F46E5">Indigo (#4F46E5)</option>
+              <option value="#EC4899">Pink (#EC4899)</option>
+              <option value="#06B6D4">Cyan (#06B6D4)</option>
+              <option value="#10B981">Emerald (#10B981)</option>
+              <option value="#F59E0B">Amber (#F59E0B)</option>
+              <option value="#8B5CF6">Purple (#8B5CF6)</option>
+            </select>
+          </div>
+
+          <div class="form-check mt-3">
+            <input type="checkbox" id="childAccountEnabledInput" class="form-check-input" checked>
+            <label for="childAccountEnabledInput" class="form-check-label">
+              <strong>Child account enabled</strong>
+              <br><small class="text-muted">When ON, this child can access Child Mode. When OFF, the parent manages everything.</small>
+            </label>
+          </div>
+
+          <div class="form-group mt-3">
+            <label for="childPinInput">Remote Login PIN (Optional, 4 digits)</label>
+            <input type="password" id="childPinInput" class="form-control" maxlength="4" pattern="[0-9]*" inputmode="numeric" placeholder="e.g. 1234 (used on child's own device)">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveChild">Save Child Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIGURE FAMILY CHALLENGE (Requirement 13) -->
+  <div class="modal-backdrop" id="modalChallenge">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Configure Family Team Challenge</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="formChallenge">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="challengeTitleInput">Challenge Name / Goal *</label>
+            <input type="text" id="challengeTitleInput" class="form-control" value="Complete 50 responsibilities this week" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="challengeTargetInput">Target Responsibilities Count *</label>
+              <input type="number" id="challengeTargetInput" class="form-control" min="5" max="500" value="50" required>
+            </div>
+
+            <div class="form-group">
+              <label for="challengePeriodInput">Time Period</label>
+              <input type="text" id="challengePeriodInput" class="form-control" value="This Week" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="challengeRewardInput">Team Reward Description *</label>
+            <input type="text" id="challengeRewardInput" class="form-control" value="Family Pizza & Movie Night 🎬🍕" required>
+            <small class="form-hint">A shared experience everyone enjoys together when the target is reached.</small>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Team Challenge</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: COMPETITION HISTORY (Requirement 12) -->
+  <div class="modal-backdrop" id="modalCompetitionHistory">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🏆 Sibling Competition History</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3">Past weekly challenge results and awarded bonuses.</p>
+        <div id="competitionHistoryList" class="d-flex flex-direction-column gap-2">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SPECIAL FAMILY EVENT (Requirement 16) -->
+  <div class="modal-backdrop" id="modalSpecialEvent">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🎉 Set Family Event / Special Day</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="formSpecialEvent">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="eventTypeInput">Event Type</label>
+            <select id="eventTypeInput" class="form-select">
+              <option value="none">None (Regular Routine)</option>
+              <option value="birthday">🎉 Birthday Celebration</option>
+              <option value="holiday">🏖️ Holiday / Long Weekend</option>
+              <option value="exam">📚 Exam Week Focus</option>
+              <option value="vacation">✈️ Family Vacation</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="eventNameInput">Event Title</label>
+            <input type="text" id="eventNameInput" class="form-control" placeholder="e.g. Maya's 11th Birthday, Final Exam Week">
+          </div>
+
+          <div class="form-group">
+            <label for="eventNotesInput">Special Notes / Routine Adjustments</label>
+            <textarea id="eventNotesInput" class="form-control" rows="2" placeholder="e.g. Bedtime extended by 30 mins; double points for study tasks"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Event Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ROUTINE ITEM EDIT / CREATE -->
+  <div class="modal-backdrop" id="modalRoutine">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalRoutineTitle">New Routine Item</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="formRoutine">
+        <input type="hidden" id="routineId">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="routineTimeInput">Time *</label>
+              <input type="text" id="routineTimeInput" class="form-control" placeholder="e.g. 7:30 AM" required>
+            </div>
+            <div class="form-group">
+              <label for="routineTitleInput">Title *</label>
+              <input type="text" id="routineTitleInput" class="form-control" placeholder="e.g. Morning Study" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="routineDescInput">Description</label>
+            <textarea id="routineDescInput" class="form-control" rows="2" placeholder="e.g. Complete morning reading & prep"></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="routineDurationInput">Duration (Optional)</label>
+              <input type="text" id="routineDurationInput" class="form-control" placeholder="e.g. 45 mins">
+            </div>
+            <div class="form-group">
+              <label for="routinePointsInput">Points Reward (Optional)</label>
+              <input type="number" id="routinePointsInput" class="form-control" min="0" max="50" value="0">
+              <small class="form-hint">Leave 0 if informational only.</small>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="routineNotesInput">Parent Note</label>
+            <input type="text" id="routineNotesInput" class="form-control" placeholder="e.g. Pack school bag before leaving">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Routine Block</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MANUAL POINT ADJUSTMENT (Bonus or Deduct) -->
+  <div class="modal-backdrop" id="modalAdjustment">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalAdjTitle">Adjust Points</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="formAdjustment">
+        <input type="hidden" id="adjType" value="bonus">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="adjAmountInput">Points Amount ⭐ *</label>
+            <input type="number" id="adjAmountInput" class="form-control" min="1" max="200" value="10" required>
+          </div>
+
+          <div class="form-group">
+            <label for="adjReasonInput">Reason / Note *</label>
+            <input type="text" id="adjReasonInput" class="form-control" placeholder="e.g. Excellent score in Math quiz" required>
+            <small class="form-hint" id="adjReasonHint">Always record why points are added or deducted.</small>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveAdj">Confirm Adjustment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: FOCUS / ROUTINE TIMER -->
+  <div class="modal-backdrop" id="modalFocusTimer">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="focusTimerTitle">⏱️ Focus & Study Timer</h3>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body timer-box">
+        <div class="text-muted small" id="timerRoutineSubtitle">Focus on your task until the chime rings!</div>
+        <div class="timer-clock-large" id="timerClockDisplay">15:00</div>
+        
+        <div class="d-flex justify-content-center gap-2 mb-3" style="justify-content:center;">
+          <button class="btn btn-secondary btn-sm" onclick="setTimerMinutes(5)">5m</button>
+          <button class="btn btn-secondary btn-sm" onclick="setTimerMinutes(15)">15m</button>
+          <button class="btn btn-secondary btn-sm" onclick="setTimerMinutes(25)">25m (Pomodoro)</button>
+          <button class="btn btn-secondary btn-sm" onclick="setTimerMinutes(45)">45m</button>
+        </div>
+
+        <div class="timer-controls-row">
+          <button class="btn btn-primary" id="btnTimerToggle">▶ Start</button>
+          <button class="btn btn-secondary" id="btnTimerReset">↺ Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMMAND PALETTE MODAL (Ctrl + K) -->
+  <div class="command-palette-backdrop" id="modalCommandPalette">
+    <div class="command-palette-modal">
+      <div class="command-palette-header">
+        <span>🔍</span>
+        <input type="text" id="commandPaletteInput" class="command-search-input" placeholder="Search tasks, rewards, children, or quick actions...">
+        <button class="modal-close" id="btnCloseCommandPalette">&times;</button>
+      </div>
+      <div class="command-results-list" id="commandResultsList">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW USER ONBOARDING / FAMILY SETUP WIZARD -->
+  <div class="modal-backdrop onboarding-backdrop" id="modalOnboarding">
+    <div class="modal-content onboarding-dialog">
+      <div class="modal-header">
+        <div class="d-flex align-center gap-2">
+          <img src="favicon.svg" alt="FamilyFlow" style="width:28px;height:28px;border-radius:8px;">
+          <h3 id="onboardingTitle">Welcome to FamilyFlow</h3>
+        </div>
+        <button class="modal-close hidden" id="btnCloseOnboarding" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Step 1: Choose Path -->
+        <div id="onboardingStep1">
+          <p class="text-muted mb-3">Choose how you want to use FamilyFlow:</p>
+          <div class="setup-choice-grid">
+            <button type="button" class="setup-choice-card selected" id="choiceNewFamily" data-flow="new_family">
+              <span class="setup-choice-icon">👨‍👩‍👧‍👦</span>
+              <div class="setup-choice-title">Create New Family</div>
+              <div class="setup-choice-desc">Set up as a Parent. Choose same-device sharing or remote child accounts.</div>
+            </button>
+            <button type="button" class="setup-choice-card" id="choiceJoinChild" data-flow="join_child">
+              <span class="setup-choice-icon">📱</span>
+              <div class="setup-choice-title">Join as Child (Remote)</div>
+              <div class="setup-choice-desc">Connect this device to your family using your Family Code &amp; PIN.</div>
+            </button>
+            <button type="button" class="setup-choice-card" id="choiceJoinParent" data-flow="join_parent">
+              <span class="setup-choice-icon">☁️</span>
+              <div class="setup-choice-title">Link Existing Family</div>
+              <div class="setup-choice-desc">Already created a family? Enter your Family Code to sync from Firebase.</div>
+            </button>
+          </div>
+          <div class="d-flex justify-end mt-3">
+            <button type="button" class="btn btn-primary" id="btnOnboardingNext1">Continue →</button>
+          </div>
+        </div>
+
+        <!-- Step 2A: New Family Setup -->
+        <form id="formOnboardingNewFamily" class="hidden">
+          <div class="form-group">
+            <label for="onboardFamilyName">Family Name *</label>
+            <input type="text" id="onboardFamilyName" class="form-control" placeholder="e.g. The Sharma Family" required>
+          </div>
+
+          <label class="d-block mb-1 fw-bold small">How will your children use FamilyFlow?</label>
+          <div class="setup-choice-grid">
+            <button type="button" class="setup-choice-card selected" data-device-mode="same_device" id="modeSameDevice">
+              <span class="setup-choice-icon">🏠</span>
+              <div class="setup-choice-title">Same Device</div>
+              <div class="setup-choice-desc">Parent &amp; children share this phone/computer. Easy mode toggle.</div>
+            </button>
+            <button type="button" class="setup-choice-card" data-device-mode="remote_child" id="modeRemoteChild">
+              <span class="setup-choice-icon">📲</span>
+              <div class="setup-choice-title">Remote Child Accounts</div>
+              <div class="setup-choice-desc">Children sign in from their own device using a Family Code &amp; PIN.</div>
+            </button>
+          </div>
+
+          <hr class="my-3" style="border-color:var(--border-color);">
+          <h4 class="mb-2">Add Your First Child</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="onboardChildName">Child Name *</label>
+              <input type="text" id="onboardChildName" class="form-control" placeholder="e.g. Maya" required>
+            </div>
+            <div class="form-group">
+              <label for="onboardChildAvatar">Avatar</label>
+              <select id="onboardChildAvatar" class="form-select">
+                <option value="👦">👦 Boy</option>
+                <option value="👧">👧 Girl</option>
+                <option value="🧒">🧒 Child</option>
+                <option value="🦁">🦁 Lion</option>
+                <option value="🚀">🚀 Rocket</option>
+                <option value="⭐">⭐ Star</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="onboardChildAge">Age (Optional)</label>
+              <input type="number" id="onboardChildAge" class="form-control" min="1" max="18" placeholder="Optional">
+            </div>
+            <div class="form-group" id="onboardPinGroup">
+              <label for="onboardChildPin">Child Login PIN (Optional, 4 digits)</label>
+              <input type="password" id="onboardChildPin" class="form-control" maxlength="4" pattern="[0-9]*" inputmode="numeric" placeholder="e.g. 1234">
+            </div>
+          </div>
+
+          <div class="form-check mt-2">
+            <input type="checkbox" id="onboardStarterRewards" class="form-check-input" checked>
+            <label for="onboardStarterRewards" class="form-check-label">Include customizable starter reward templates (Gaming, Movie, Snack, etc.)</label>
+          </div>
+          <div class="form-check">
+            <input type="checkbox" id="onboardEnableStreaks" class="form-check-input" checked>
+            <label for="onboardEnableStreaks" class="form-check-label">Enable Streaks &amp; Achievement Badges</label>
+          </div>
+          <div class="form-check">
+            <input type="checkbox" id="onboardEnableDebt" class="form-check-input" checked>
+            <label for="onboardEnableDebt" class="form-check-label">Allow small Point Debt (up to 50 ⭐)</label>
+          </div>
+
+          <div class="d-flex justify-between mt-4">
+            <button type="button" class="btn btn-secondary" id="btnOnboardBackA">← Back</button>
+            <button type="submit" class="btn btn-primary">Launch FamilyFlow 🚀</button>
+          </div>
+        </form>
+
+        <!-- Step 2B: Join as Remote Child -->
+        <form id="formOnboardingJoinChild" class="hidden">
+          <p class="text-muted small mb-3">Ask your parent for your Family Code (found in their Family Settings).</p>
+          <div class="form-group">
+            <label for="joinChildFamilyCode">Family Code *</label>
+            <input type="text" id="joinChildFamilyCode" class="form-control" placeholder="e.g. FAM-4821" required style="text-transform:uppercase;">
+          </div>
+          <div class="form-group">
+            <label for="joinChildName">Your Name *</label>
+            <input type="text" id="joinChildName" class="form-control" placeholder="Exact name added by parent" required>
+          </div>
+          <div class="form-group">
+            <label for="joinChildPin">Your 4-Digit PIN (if set by parent)</label>
+            <input type="password" id="joinChildPin" class="form-control" maxlength="4" inputmode="numeric" placeholder="Optional PIN">
+          </div>
+          <div class="d-flex justify-between mt-4">
+            <button type="button" class="btn btn-secondary" id="btnOnboardBackB">← Back</button>
+            <button type="submit" class="btn btn-primary">Connect to My Account ✨</button>
+          </div>
+        </form>
+
+        <!-- Step 2C: Link Existing Parent Family -->
+        <form id="formOnboardingJoinParent" class="hidden">
+          <p class="text-muted small mb-3">Enter your existing Family Code to sync your family from Firebase Firestore.</p>
+          <div class="form-group">
+            <label for="joinParentFamilyCode">Family Code *</label>
+            <input type="text" id="joinParentFamilyCode" class="form-control" placeholder="e.g. FAM-4821" required style="text-transform:uppercase;">
+          </div>
+          <div class="d-flex justify-between mt-4">
+            <button type="button" class="btn btn-secondary" id="btnOnboardBackC">← Back</button>
+            <button type="submit" class="btn btn-primary">Sync Family ☁️</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confetti Canvas for Positive Feedback Celebrations -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Mobile Bottom Navigation (Ultra-Easy Phone Navigation) -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav">
+    <button class="bottom-nav-item active" data-tab="dashboard">
+      <span class="bottom-nav-icon">📊</span>
+      <span>Home</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="responsibilities">
+      <span class="bottom-nav-icon">📋</span>
+      <span>Tasks</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="routine">
+      <span class="bottom-nav-icon">⏰</span>
+      <span>Routine</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="rewards">
+      <span class="bottom-nav-icon">🎁</span>
+      <span>Shop</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="profile">
+      <span class="bottom-nav-icon">🏆</span>
+      <span>Badges</span>
+    </button>
+  </nav>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Firebase Compat SDKs (Works seamlessly with plain HTML/JS on Vercel) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
