@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FamilyFlow — Family Responsibility & Reward System</title>
   <meta name="description" content="A calm, effective family management system for tracking responsibilities, routines, points, and rewards.">
+  <meta name="theme-color" content="#4F46E5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FamilyFlow">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="favicon.svg">
   
@@ -54,8 +59,12 @@
         </div>
       </div>
 
-      <!-- Header Tools: Fast Search, Audio Chime, Theme Toggle -->
+      <!-- Header Tools: Install App, Fast Search, Audio Chime, Theme Toggle -->
       <div class="header-actions-group">
+        <button class="header-tool-btn install-app-btn" id="btnInstallApp" title="Download & Add Shortcut to Home Screen">
+          <span>⬇️</span>
+          <span class="install-btn-label">Install</span>
+        </button>
         <button class="header-tool-btn" id="btnOpenCommandPalette" title="Quick Search or Jump (Ctrl+K)">
           <span>🔍</span>
           <span class="btn-kbd">Ctrl K</span>
@@ -99,6 +108,10 @@
         <button class="nav-link" data-tab="history">
           <span class="nav-icon">📈</span>
           <span class="nav-text">Points History</span>
+        </button>
+        <button class="nav-link child-only" data-tab="focus">
+          <span class="nav-icon">🎯</span>
+          <span class="nav-text">Focus</span>
         </button>
         
         <div class="nav-section-title parent-only">PARENT TOOLS</div>
@@ -516,6 +529,57 @@
           </div>
         </section>
 
+        <!-- ==================== TAB: FOCUS (Child Only) ==================== -->
+        <section id="tab-focus" class="tab-page child-only">
+          <div class="page-header">
+            <div>
+              <h2>🎯 Focus Zone</h2>
+              <p>Stay calm, finish one task at a time, and earn your stars.</p>
+            </div>
+          </div>
+
+          <div class="focus-hero-card mb-4">
+            <div class="focus-hero-content">
+              <div class="focus-badge">✨ Distraction-Free Study &amp; Chore Time</div>
+              <h3>Ready for a Focus Session?</h3>
+              <p>Launch Pominity Timer to use Pomodoro focus blocks, then return here to mark your responsibility done!</p>
+              <div class="d-flex flex-wrap gap-2 mt-3">
+                <a href="https://pominitytimer.synergize.co/" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="btnStartExternalFocus">
+                  🚀 Start Focus
+                </a>
+                <button type="button" class="btn btn-secondary" id="btnFocusOfflineTimer">
+                  ⏱️ Offline Quick Timer
+                </button>
+              </div>
+            </div>
+            <div class="focus-hero-emoji">🍅</div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="card p-4">
+              <h3 class="mb-2">📌 Pick a Task to Focus On</h3>
+              <p class="text-muted small mb-3">Choose one available responsibility so you know your exact goal before starting.</p>
+              <div class="form-group mb-2">
+                <select id="focusTaskSelect" class="form-select">
+                  <option value="">-- Choose an available task --</option>
+                </select>
+              </div>
+              <div id="focusSelectedTaskPreview" class="p-3 bg-light rounded border small text-muted">
+                Select a task above to see its reward and notes.
+              </div>
+            </div>
+
+            <div class="card p-4">
+              <h3 class="mb-2">💡 3 Simple Focus Habits</h3>
+              <ul class="focus-tips-list">
+                <li><strong>1. Clear Your Desk:</strong> Keep only what you need for this one task.</li>
+                <li><strong>2. 25 + 5 Rhythm:</strong> Focus for 25 minutes, then stretch or drink water for 5.</li>
+                <li><strong>3. Celebrate:</strong> Come back and tap <em>Mark Complete</em> to collect your ⭐!</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
         <!-- ==================== TAB 6: STATISTICS (Parent Only) ==================== -->
         <section id="tab-statistics" class="tab-page parent-only">
           <div class="page-header">
@@ -579,7 +643,7 @@
           <div class="settings-grid">
             <!-- Family Children Management (Requirement 1 & 2) -->
             <div class="card p-4" style="grid-column: 1 / -1;">
-              <div class="d-flex justify-between align-center mb-3">
+              <div class="d-flex justify-between align-center flex-wrap gap-2 mb-3">
                 <div>
                   <h3 class="mb-0">👨‍👩‍👧 Children in <span id="familyTitleName">Our Family</span></h3>
                   <p class="text-muted small">Manage profiles, theme colors, and child mode access.</p>
@@ -1409,6 +1473,30 @@
     </div>
   </div>
 
+  <!-- MODAL: OFFLINE COMMUNICATION NOTICE -->
+  <div class="modal-backdrop" id="modalOfflineNotice">
+    <div class="modal-content" style="max-width: 440px;">
+      <div class="modal-header">
+        <div class="d-flex align-center gap-2">
+          <span style="font-size: 1.4rem;">📡</span>
+          <h3>You Are Offline</h3>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2" id="offlineNoticeText">
+          You are offline. The communication with parents happens automatically after the internet arrives.
+        </p>
+        <p class="small text-muted mb-0">
+          Your progress is safely saved on this device, and you can continue viewing your tasks, routine, and rewards offline.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal>Got It</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Confetti Canvas for Positive Feedback Celebrations -->
   <canvas id="confettiCanvas"></canvas>
 
@@ -1433,6 +1521,10 @@
     <button class="bottom-nav-item" data-tab="profile">
       <span class="bottom-nav-icon">🏆</span>
       <span>Badges</span>
+    </button>
+    <button class="bottom-nav-item child-only" data-tab="focus">
+      <span class="bottom-nav-icon">🎯</span>
+      <span>Focus</span>
     </button>
   </nav>
 

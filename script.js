@@ -175,12 +175,46 @@ function subscribeToFamilyCloud(familyCode) {
   });
 }
 
+const PENDING_SYNC_KEY = "familyflow_pending_cloud_sync";
+
+function isAppOffline() {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+function notifyIfOfflineForParentComm(actionMessage) {
+  if (!isAppOffline()) return;
+  try {
+    localStorage.setItem(PENDING_SYNC_KEY, "true");
+  } catch (e) {}
+  updateSyncStatusUI("📡 Offline (Saved)", false);
+
+  const textEl = document.getElementById("offlineNoticeText");
+  if (textEl) {
+    textEl.textContent = actionMessage || "You are offline. The communication happens automatically after the internet arrives.";
+  }
+  openModal("modalOfflineNotice");
+}
+
 function syncFamilyToCloud() {
+  if (isAppOffline()) {
+    try {
+      localStorage.setItem(PENDING_SYNC_KEY, "true");
+    } catch (e) {}
+    updateSyncStatusUI("📡 Offline (Saved)", false);
+    return;
+  }
+
   if (!firebaseReady || !firebaseDb || isApplyingRemoteSnapshot || appState.needsOnboarding) return;
   const code = appState.data.family && appState.data.family.familyCode;
   if (!code) return;
 
   firebaseDb.collection("families").doc(code.trim().toUpperCase()).set(appState.data, { merge: true })
+    .then(() => {
+      try {
+        localStorage.removeItem(PENDING_SYNC_KEY);
+      } catch (e) {}
+      updateSyncStatusUI("☁️ Cloud Synced", true);
+    })
     .catch(err => console.warn("Cloud sync write warning:", err.message));
 }
 
@@ -524,6 +558,9 @@ function markResponsibilityComplete(respId) {
 
   saveAppState();
   renderAll();
+  if (resp.parentApprovalRequired) {
+    notifyIfOfflineForParentComm("You are offline. Your completed task is saved, and communication with your parents will happen automatically after the internet arrives.");
+  }
 }
 
 function approveResponsibility(respId) {
@@ -694,6 +731,7 @@ function requestReward(rewardId) {
   saveAppState();
   renderAll();
   showToast(`Requested "${reward.name}"! Waiting for parent approval 🎁`);
+  notifyIfOfflineForParentComm("You are offline. Your reward request is saved, and communication with your parents will happen automatically after the internet arrives.");
 }
 
 /**
@@ -1053,6 +1091,16 @@ function switchRole(role) {
     badge.textContent = `Child Mode: ${currentChild ? currentChild.name : ''}`;
   }
 
+  // Ensure active tab is allowed in the new role
+  const activeTabEl = document.querySelector(".tab-page.active");
+  if (activeTabEl) {
+    if ((role === "parent" && activeTabEl.classList.contains("child-only")) ||
+        (role === "child" && activeTabEl.classList.contains("parent-only"))) {
+      switchTab("dashboard");
+      return;
+    }
+  }
+
   saveAppState();
   renderAll();
 }
@@ -1120,8 +1168,55 @@ function renderAll() {
   renderRewards();
   renderProfileAndStreaks();
   renderHistory();
+  renderFocusTab();
   renderStatistics();
   renderSettings();
+}
+
+function renderFocusTab() {
+  const select = document.getElementById("focusTaskSelect");
+  const preview = document.getElementById("focusSelectedTaskPreview");
+  const child = getCurrentChild();
+  if (!select || !preview || !child) return;
+
+  const prevVal = select.value;
+  const availableTasks = (appState.data.responsibilities || []).filter(
+    r => r.childId === child.id && r.status === "available"
+  );
+
+  select.innerHTML = `<option value="">-- Choose an available task (${availableTasks.length}) --</option>`;
+  availableTasks.forEach(t => {
+    const opt = document.createElement("option");
+    opt.value = t.id;
+    opt.textContent = `${t.title} (+${t.points} ⭐)`;
+    select.appendChild(opt);
+  });
+
+  if (prevVal && availableTasks.some(t => t.id === prevVal)) {
+    select.value = prevVal;
+  }
+
+  updateFocusTaskPreview();
+}
+
+function updateFocusTaskPreview() {
+  const select = document.getElementById("focusTaskSelect");
+  const preview = document.getElementById("focusSelectedTaskPreview");
+  if (!select || !preview) return;
+
+  const task = (appState.data.responsibilities || []).find(r => r.id === select.value);
+  if (!task) {
+    preview.innerHTML = "Select a task above to see its reward and notes.";
+    return;
+  }
+
+  preview.innerHTML = `
+    <div class="d-flex justify-between align-center mb-1">
+      <strong>${escapeHtml(task.title)}</strong>
+      <span class="badge badge-warning">+${task.points} ⭐</span>
+    </div>
+    ${task.description ? `<div class="mb-1">${escapeHtml(task.description)}</div>` : ""}
+    ${task.parentNotes ? `<div>📌 <em>${escapeHtml(task.parentNotes)}</em></div>` : ""}`;
 }
 
 // --- RENDER CHILD SELECTOR (Requirement 1 & 3) ---
@@ -2377,6 +2472,12 @@ function setupEventListeners() {
   const btnOpenTimer = document.getElementById("btnOpenFocusTimer");
   if (btnOpenTimer) btnOpenTimer.addEventListener("click", () => openModal("modalFocusTimer"));
 
+  const btnFocusOfflineTimer = document.getElementById("btnFocusOfflineTimer");
+  if (btnFocusOfflineTimer) btnFocusOfflineTimer.addEventListener("click", () => openModal("modalFocusTimer"));
+
+  const focusTaskSelect = document.getElementById("focusTaskSelect");
+  if (focusTaskSelect) focusTaskSelect.addEventListener("change", updateFocusTaskPreview);
+
   const btnTimerToggle = document.getElementById("btnTimerToggle");
   if (btnTimerToggle) btnTimerToggle.addEventListener("click", toggleFocusTimer);
 
@@ -3260,6 +3361,88 @@ function setupOnboardingListeners() {
   }
 }
 
+// ==========================================================================
+// 14. PWA INSTALL SHORTCUT & OFFLINE AUTO-SYNC
+// ==========================================================================
+
+let deferredInstallPrompt = null;
+
+function setupPWAAndOfflineSupport() {
+  // 1. Register Service Worker for offline viewing
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(err => {
+      console.warn("Service worker registration skipped:", err.message);
+    });
+  }
+
+  // 2. Capture native Add-to-Home-Screen prompt (Android / Chrome / Edge)
+  const btnInstall = document.getElementById("btnInstallApp");
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (btnInstall) btnInstall.classList.remove("hidden");
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    showToast("FamilyFlow shortcut added to your home screen! 🎉");
+  });
+
+  if (btnInstall) {
+    btnInstall.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice && choice.outcome === "accepted") {
+          showToast("Adding FamilyFlow shortcut to your home screen! ⭐");
+        }
+        return;
+      }
+
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      if (isStandalone) {
+        showToast("FamilyFlow is already installed on your home screen! ✅");
+        return;
+      }
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      if (isIOS) {
+        alert("To add FamilyFlow to your iPhone/iPad home screen:\n\n1. Tap the Share button (⬆️) in Safari.\n2. Scroll down and tap 'Add to Home Screen'.\n3. Tap 'Add' to save the FamilyFlow icon!");
+      } else {
+        alert("To add FamilyFlow to your home screen:\n\nOpen your browser menu (⋮) and tap 'Install app' or 'Add to Home screen'.");
+      }
+    });
+  }
+
+  // 3. Auto-sync when internet returns
+  window.addEventListener("online", () => {
+    const hadPending = localStorage.getItem(PENDING_SYNC_KEY) === "true";
+    if (firebaseReady) {
+      syncFamilyToCloud();
+      if (appState.data.family && appState.data.family.familyCode && !appState.needsOnboarding) {
+        subscribeToFamilyCloud(appState.data.family.familyCode);
+      }
+      if (hadPending) {
+        showToast("Internet is back! Your updates were sent to your family automatically ☁️");
+      } else {
+        showToast("Back online! ☁️");
+      }
+    } else {
+      updateSyncStatusUI("💾 Local Storage", false);
+    }
+  });
+
+  window.addEventListener("offline", () => {
+    updateSyncStatusUI("📡 Offline (Saved)", false);
+    showToast("You are offline. Viewing & tasks still work normally!");
+  });
+
+  if (isAppOffline()) {
+    updateSyncStatusUI("📡 Offline (Saved)", false);
+  }
+}
+
 // Application startup
 document.addEventListener("DOMContentLoaded", () => {
   loadAppState();
@@ -3269,6 +3452,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (soundIcon) soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
   startDigitalClock();
   initFirebase();
+  setupPWAAndOfflineSupport();
   switchRole(appState.currentRole);
   if (appState.needsOnboarding) {
     openOnboardingModal(false);
