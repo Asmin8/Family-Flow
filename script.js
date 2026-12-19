@@ -230,6 +230,115 @@ async function fetchFamilyFromCloud(familyCode) {
   return doc.data();
 }
 
+// ==========================================================================
+// 2B. IMAGE UPLOAD (/api/upload) & FIRESTORE URL SAVING
+// ==========================================================================
+
+let activeProofRespId = null;
+
+/**
+ * Uploads an image File to /api/upload using FormData field name "image".
+ * Returns the parsed JSON response containing { url, filename, ... }.
+ */
+async function uploadImageToServer(file) {
+  if (!file) {
+    throw new Error("Please select an image file first.");
+  }
+  if (!file.type || !file.type.startsWith("image/")) {
+    throw new Error("Only image files are supported.");
+  }
+  if (isAppOffline()) {
+    throw new Error("You are offline. Connect to the internet to upload a photo.");
+  }
+
+  const formData = new FormData();
+  formData.append("image", file);
+
+  const res = await fetch("/api/upload", {
+    method: "POST",
+    body: formData
+  });
+
+  const rawText = await res.text();
+  let data = {};
+  try {
+    data = rawText ? JSON.parse(rawText) : {};
+  } catch (e) {
+    data = { error: rawText || "Invalid server response" };
+  }
+
+  if (!res.ok) {
+    throw new Error(data.error || `Upload failed (${res.status})`);
+  }
+  if (!data.url) {
+    throw new Error("Upload succeeded but server did not return an image URL.");
+  }
+
+  return data;
+}
+
+/**
+ * Standalone helper adapted for FamilyFlow's Firebase Compat Firestore.
+ * Uploads an image via /api/upload and saves its URL in Firestore.
+ */
+async function uploadImageAndSavePost({ file, title, collectionName = "posts" }) {
+  if (!firebaseReady || !firebaseDb) {
+    throw new Error("Firebase is not connected. Configure firebase-config.js first.");
+  }
+
+  const data = await uploadImageToServer(file);
+  const child = getCurrentChild();
+
+  await firebaseDb.collection(collectionName).add({
+    title: title || "Untitled",
+    imageUrl: data.url,
+    filename: data.filename || null,
+    familyCode: appState.data.family && appState.data.family.familyCode ? appState.data.family.familyCode : null,
+    childId: child ? child.id : null,
+    createdAt: Date.now()
+  });
+
+  return data.url;
+}
+
+function triggerProofPhotoUpload(respId) {
+  const input = document.getElementById("proofPhotoInput");
+  if (!input) return;
+  activeProofRespId = respId;
+  input.value = "";
+  input.click();
+}
+
+async function uploadTaskProof(respId, file) {
+  const resp = appState.data.responsibilities.find(r => r.id === respId);
+  if (!resp || !file) return;
+
+  showToast("Uploading photo proof...");
+  try {
+    const data = await uploadImageToServer(file);
+    resp.proofImageUrl = data.url;
+    resp.proofFilename = data.filename || null;
+    resp.proofUploadedAt = Date.now();
+    saveAppState();
+    renderAll();
+    showToast("Photo proof attached and saved! 📷");
+  } catch (err) {
+    console.error("Photo upload failed:", err);
+    showToast(`Upload failed: ${err.message}`);
+  }
+}
+
+function removeTaskProof(respId) {
+  const resp = appState.data.responsibilities.find(r => r.id === respId);
+  if (!resp) return;
+  delete resp.proofImageUrl;
+  delete resp.proofFilename;
+  delete resp.proofUploadedAt;
+  saveAppState();
+  renderAll();
+  showToast("Photo proof removed.");
+}
+
 // Helper: Retrieve the currently active child object
 function getCurrentChild() {
   if (!appState.data.children || appState.data.children.length === 0) {
@@ -1470,6 +1579,16 @@ function renderDashboard() {
           </div>
           <div class="task-title">${escapeHtml(t.title)}</div>
           <div class="task-desc">${escapeHtml(childName)} marked this completed.</div>
+          ${t.proofImageUrl ? `
+            <div class="proof-preview-wrap">
+              <a href="${escapeHtml(t.proofImageUrl)}" target="_blank" rel="noopener noreferrer" class="proof-thumb-link" title="View full proof photo">
+                <img src="${escapeHtml(t.proofImageUrl)}" alt="Proof photo for ${escapeHtml(t.title)}" class="proof-thumb">
+              </a>
+              <div class="proof-meta">
+                <span class="small fw-bold">📷 Photo proof attached</span>
+                <a href="${escapeHtml(t.proofImageUrl)}" target="_blank" rel="noopener noreferrer" class="small">Open full image ↗</a>
+              </div>
+            </div>` : ''}
         </div>
         <div class="task-footer">
           <div class="pending-actions">
@@ -1632,7 +1751,9 @@ function renderResponsibilities() {
     let actionBtnHTML = "";
     if (appState.currentRole === "child") {
       if (t.status === "available") {
-        actionBtnHTML = `<button class="btn btn-primary btn-sm w-100" onclick="markResponsibilityComplete('${t.id}')">Mark Complete</button>`;
+        actionBtnHTML = `
+          <button class="btn btn-secondary btn-sm" onclick="triggerProofPhotoUpload('${t.id}')" title="Upload photo proof">${t.proofImageUrl ? "🔄 Photo" : "📷 Proof"}</button>
+          <button class="btn btn-primary btn-sm" onclick="markResponsibilityComplete('${t.id}')">Mark Complete</button>`;
       } else if (t.status === "pending") {
         actionBtnHTML = `<button class="btn btn-secondary btn-sm w-100" disabled>Waiting for Parent</button>`;
       } else {
@@ -1650,6 +1771,8 @@ function renderResponsibilities() {
       }
     }
 
+    const canRemoveProof = appState.currentRole === "child" && t.status === "available" && t.proofImageUrl;
+
     card.innerHTML = `
       <div>
         <div class="task-header">
@@ -1663,6 +1786,17 @@ function renderResponsibilities() {
           <span>🔄 ${t.frequency}</span>
         </div>
         ${t.parentNotes ? `<div class="task-note">📌 <strong>Parent Note:</strong> ${escapeHtml(t.parentNotes)}</div>` : ''}
+        ${t.proofImageUrl ? `
+          <div class="proof-preview-wrap">
+            <a href="${escapeHtml(t.proofImageUrl)}" target="_blank" rel="noopener noreferrer" class="proof-thumb-link" title="View full proof photo">
+              <img src="${escapeHtml(t.proofImageUrl)}" alt="Proof photo for ${escapeHtml(t.title)}" class="proof-thumb">
+            </a>
+            <div class="proof-meta">
+              <span class="small fw-bold">📷 Photo proof</span>
+              <a href="${escapeHtml(t.proofImageUrl)}" target="_blank" rel="noopener noreferrer" class="small">Open full image ↗</a>
+            </div>
+            ${canRemoveProof ? `<button type="button" class="proof-remove-btn" onclick="removeTaskProof('${t.id}')" title="Remove photo">&times;</button>` : ''}
+          </div>` : ''}
       </div>
       <div class="task-footer">
         <div>${statusBadgeHTML}</div>
@@ -3453,6 +3587,17 @@ document.addEventListener("DOMContentLoaded", () => {
   startDigitalClock();
   initFirebase();
   setupPWAAndOfflineSupport();
+  const proofPhotoInput = document.getElementById("proofPhotoInput");
+  if (proofPhotoInput) {
+    proofPhotoInput.addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (file && activeProofRespId) {
+        const respId = activeProofRespId;
+        activeProofRespId = null;
+        uploadTaskProof(respId, file);
+      }
+    });
+  }
   switchRole(appState.currentRole);
   if (appState.needsOnboarding) {
     openOnboardingModal(false);
